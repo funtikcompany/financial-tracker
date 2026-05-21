@@ -11,6 +11,8 @@ const router = express.Router()
 
 router.post('/signup', validate(signupSchema), AuthController.signup)
 router.post('/login', validate(loginSchema), AuthController.login)
+// Оновити access token за refresh-cookie
+router.post('/refresh', AuthController.refresh)
 // Отримати поточного користувача
 router.get('/user', AuthController.currentUser)
 // Logout

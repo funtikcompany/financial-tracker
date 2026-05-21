@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { RouterLink, RouterView } from 'vue-router'
+  import { useAuthStore } from '@/stores/auth'
+  const handleLogout = async () => {
+    await useAuthStore().logout()
+}
 </script>
 
 <template>
@@ -9,6 +13,7 @@ import { RouterLink, RouterView } from 'vue-router'
       <template #append>
         <v-btn :to="{ name: 'home' }" variant="text">Home</v-btn>
         <v-btn :to="{ name: 'about' }" variant="text">About</v-btn>
+        <v-btn @click="handleLogout" variant="text">Logout</v-btn>
       </template>
     </v-app-bar>
     <v-main>
@@ -17,8 +22,3 @@ import { RouterLink, RouterView } from 'vue-router'
   </v-app>
 </template>
 
-<style lang="scss" scoped>
-.app-title {
-  letter-spacing: 0.5px;
-}
-</style>

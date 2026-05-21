@@ -43,10 +43,11 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { login } from '@/api/auth/auth'
 import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const auth = useAuthStore()
 const formRef = ref()
 const isValid = ref(false)
 const loading = ref(false)
@@ -71,7 +72,7 @@ const handleSubmit = async () => {
 
     loading.value = true
     try {
-        const response = await login(email.value, password.value)
+        const response = await auth.login(email.value, password.value)
         if (response.success) {
             router.push('/')
         } else {

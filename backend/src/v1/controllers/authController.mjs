@@ -1,5 +1,8 @@
 import UsersDBService from '../models/user/UsersDBService.mjs'
-import { prepareToken } from '../../../utils/jwtHelpers.mjs'
+import {generateAccessToken,
+  generateRefreshToken,
+  parseRefreshBearer,
+ } from '../../../utils/jwtHelpers.mjs'
 import config from '../../../config/default.mjs'
 
 class AuthController {
@@ -59,19 +62,24 @@ class AuthController {
       // Формуємо payload
       const userInfo = UsersDBService.getUserAuthInfo(user)
 
-      const token = prepareToken(userInfo, req.headers)
+      const accessToken = generateAccessToken(userInfo, req.headers)
+      const refreshToken = generateRefreshToken(
+        { id: user._id, type: 'refresh' },
+        req.headers,
+      )
 
-      res.cookie(config.jwtCookieName, token, {
+      res.cookie('refreshToken', refreshToken, {
         httpOnly: true,
-        sameSite: config.cookieSameSite,
-        secure: config.cookieSecure,
-        maxAge: config.cookieMaxAge,
+        secure: config.nodeEnv === 'production',
+        sameSite: 'lax',
+        maxAge: config.refreshCookiesExpires,
       })
 
       res.json({
         result: 'Authorized',
         user: userInfo,
         success: true,
+        accessToken,
       })
     } catch (err) {
       res.status(500).json({ error: 'Login error', success: false })
@@ -96,14 +104,47 @@ class AuthController {
     })
   }
 
+  // Endpoint для оновлення access token за refresh-cookie
+  static async refresh(req, res) {
+    try {
+      const token = req.cookies?.refreshToken
+      if (!token) {
+        return res.status(401).json({ error: 'No refresh token', success: false })
+      }
+
+      let decoded
+      try {
+        decoded = parseRefreshBearer(token, req.headers)
+      } catch {
+        return res.status(401).json({ error: 'Invalid refresh token', success: false })
+      }
+
+      const user = await UsersDBService.findUser({ _id: decoded.id })
+      if (!user) {
+        return res.status(401).json({ error: 'User not found', success: false })
+      }
+
+      const userInfo = UsersDBService.getUserAuthInfo(user)
+      const accessToken = generateAccessToken(userInfo, req.headers)
+
+      res.json({ accessToken, user: userInfo, success: true })
+    } catch (err) {
+      res.status(500).json({ error: 'Refresh error', success: false })
+    }
+  }
+
   // Endpoint для logout
-  static async logout(req, res) {
-    res.clearCookie(config.jwtCookieName, {
-      httpOnly: true,
-      sameSite: config.cookieSameSite,
-      secure: config.cookieSecure,
-    })
-    res.json({ result: 'Logged out' })
+  static async logout(req, res, next) {
+    try {
+      res.clearCookie('refreshToken', {
+        httpOnly: true,
+        secure: config.nodeEnv === 'production',
+        sameSite: 'lax',
+      })
+      res.json({ result: 'Logged out' })
+    } catch (err) {
+      res.status(500).json({ error: 'Logout error' })
+    }
   }
 }
 

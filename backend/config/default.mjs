@@ -2,14 +2,20 @@ import dotenv from 'dotenv'
 dotenv.config()
 
 export default Object.freeze({
+  nodeEnv: process.env.NODE_ENV,
+  port: process.env.PORT,
   databaseName: process.env.DATABASE_NAME,
   databaseUrl: process.env.MONGODB_URL,
   mongoURI: `${process.env.MONGODB_URL}${process.env.DATABASE_NAME}`,
-  port: process.env.PORT,
-  jwtCookieName: 'jwt_token',
-  cookieMaxAge: 60 * 60 * 1000, // 1 hour
-  cookieSecure: process.env.NODE_ENV === 'production',
-  cookieSameSite: 'lax',
-  jwtSecret: process.env.JWT_SECRET || 'default_jwt_secret',
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '60m',
+  jwtAccessSecret: process.env.JWT_ACCESS_SECRET || 'default_access_jwt_secret',
+  jwtRefreshSecret:
+    process.env.JWT_REFRESH_SECRET || 'default_refresh_jwt_secret',
+  accessExpires: process.env.ACCESS_EXPIRES || '900s',
+  refreshExpires: process.env.REFRESH_EXPIRES || '7d',
+  refreshCookiesExpires:
+    process.env.REFRESH_COOKIES_EXPIRES !== undefined
+      ? Number(process.env.REFRESH_COOKIES_EXPIRES)
+      : 604800000,
+  sessionSecret: process.env.SESSION_SECRET || 'default_session_secret',
+  checkAuth: process.env.CHECK_AUTH,
 })

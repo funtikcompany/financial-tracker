@@ -1,10 +1,11 @@
-import { verifyToken } from '../utils/jwtHelpers.mjs'
+import { parseAccessBearer } from '../utils/jwtHelpers.mjs'
 import config from '../config/default.mjs'
 
 // Список відкритих шляхів (не потребують авторизації)
 const openPaths = [
   '/api/v1/auth/login',
   '/api/v1/auth/signup',
+  '/api/v1/auth/refresh',
   '/api/v1/products',
   '/api/v1/users',
   // Allow these to be public? Maybe not users
@@ -26,14 +27,11 @@ export function authenticate(req, res, next) {
     return next()
   }
   try {
-    // Читаємо токен з cookie
-    const token = req.cookies && req.cookies[config.jwtCookieName]
-
-    if (!token) {
+    const authHeader = req.headers.authorization
+    if (!authHeader) {
       return res.status(401).json({ result: 'No token provided' })
     }
-
-    req.user = verifyToken(token, req.headers)
+    req.user = parseAccessBearer(authHeader, req.headers)
     next()
   } catch (err) {
     return res.status(401).json({ result: 'Access Denied', error: err.message })
